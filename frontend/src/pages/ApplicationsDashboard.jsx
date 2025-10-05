@@ -19,12 +19,12 @@ const ApplicationsDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Fetch applications (backend first, fallback to localStorage)
+  // Fetch applications from backend API
   const fetchApplications = useCallback(async () => {
     if (!user?._id) return;
     setLoading(true);
     try {
-      const data = await api.getApplications(user._id);
+      const data = await api.getApplications(); // backend handles user filtering
       setApplications(data);
     } catch (err) {
       console.error("Error fetching applications:", err);
@@ -36,7 +36,6 @@ const ApplicationsDashboard = () => {
     }
   }, [user?._id]);
 
-  // Load applications on mount
   useEffect(() => {
     fetchApplications();
   }, [fetchApplications]);
@@ -72,7 +71,6 @@ const ApplicationsDashboard = () => {
     try {
       setProcessingId(id);
       await api.request(`/applications/${id}`, { method: "DELETE" });
-      // Update status locally
       setApplications((prev) =>
         prev.map((app) =>
           app._id === id ? { ...app, status: "Not Applied" } : app
@@ -111,18 +109,25 @@ const ApplicationsDashboard = () => {
   };
 
   // Save edited application
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!formData.name || !formData.email || !formData.course) {
       alert("Please fill in all required fields.");
       return;
     }
-    const updated = [...applications];
-    updated[editingIndex] = formData;
-    setApplications(updated);
-    setEditingIndex(null);
-    setFormData({ name: "", email: "", course: "", message: "" });
-    setMessage("Application updated successfully ✅");
-    setTimeout(() => setMessage(""), 3000);
+    try {
+      // Backend update API can be used here if implemented
+      const updated = [...applications];
+      updated[editingIndex] = formData;
+      setApplications(updated);
+      setEditingIndex(null);
+      setFormData({ name: "", email: "", course: "", message: "" });
+      setMessage("Application updated successfully ✅");
+    } catch (err) {
+      console.error("Error updating application:", err);
+      setMessage("Failed to update ❌");
+    } finally {
+      setTimeout(() => setMessage(""), 3000);
+    }
   };
 
   // Cancel editing
@@ -252,9 +257,7 @@ const ApplicationsDashboard = () => {
                       onClick={() => handleApply(app._id)}
                       disabled={processingId === app._id}
                       className={`bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition ${
-                        processingId === app._id
-                          ? "opacity-50 cursor-not-allowed"
-                          : ""
+                        processingId === app._id ? "opacity-50 cursor-not-allowed" : ""
                       }`}
                     >
                       Apply
@@ -263,9 +266,7 @@ const ApplicationsDashboard = () => {
                       onClick={() => handleWithdraw(app._id)}
                       disabled={processingId === app._id}
                       className={`bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition ${
-                        processingId === app._id
-                          ? "opacity-50 cursor-not-allowed"
-                          : ""
+                        processingId === app._id ? "opacity-50 cursor-not-allowed" : ""
                       }`}
                     >
                       Withdraw

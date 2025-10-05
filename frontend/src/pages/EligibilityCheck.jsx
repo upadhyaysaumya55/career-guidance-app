@@ -1,5 +1,7 @@
+// src/pages/EligibilityCheck.jsx
 import React, { useState, useEffect } from "react";
 import { checkEligibility } from "../services/api";
+
 const courses = [
   { name: "B.Tech" },
   { name: "MBA" },
@@ -18,6 +20,7 @@ const EligibilityCheck = () => {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(false);
 
+  // Calculate eligibility progress based on CGPA & Exam Score
   useEffect(() => {
     const cgpaPercent = (parseFloat(formData.cgpa || 0) / 10) * 50;
     const examPercent = (parseFloat(formData.examScore || 0) / 100) * 50;
@@ -40,7 +43,7 @@ const EligibilityCheck = () => {
     }
 
     try {
-      // ✅ Call backend API
+      // ✅ Call backend API via api.js
       const res = await checkEligibility({
         cgpa: parseFloat(formData.cgpa),
         entranceExam: parseFloat(formData.examScore),
@@ -49,13 +52,14 @@ const EligibilityCheck = () => {
 
       setResult(res);
     } catch (error) {
-      console.error(error);
+      console.error("Eligibility check error:", error);
       setResult({ eligible: false, message: "Server error. Try again later." });
     } finally {
       setLoading(false);
     }
   };
 
+  // Filter courses based on search term
   const filteredCourses = courses
     .map((c) => c.name)
     .filter((c) => c.toLowerCase().includes(searchTerm.toLowerCase()));

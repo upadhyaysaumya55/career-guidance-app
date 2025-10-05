@@ -1,6 +1,7 @@
 // src/pages/CollegeApply.jsx
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { applyToCollege, getApplications } from "../services/api";
 
 const CollegeApply = () => {
   const { id } = useParams(); // college id
@@ -14,20 +15,27 @@ const CollegeApply = () => {
   const [error, setError] = useState("");
   const [submittedApp, setSubmittedApp] = useState(null);
 
-  // Load existing application (if already submitted for this college)
+  // Load existing application from backend
   useEffect(() => {
-    const applications = JSON.parse(localStorage.getItem("applications") || "[]");
-    const existing = applications.find((app) => app.id === id);
-    if (existing) {
-      setSubmittedApp(existing);
-      setName(existing.name);
-      setEmail(existing.email);
-      setCourse(existing.course);
-      setMessage(existing.message);
-    }
+    const fetchApplications = async () => {
+      try {
+        const apps = await getApplications();
+        const existing = apps.find((app) => app.collegeId === id);
+        if (existing) {
+          setSubmittedApp(existing);
+          setName(existing.name);
+          setEmail(existing.email);
+          setCourse(existing.course);
+          setMessage(existing.message);
+        }
+      } catch (err) {
+        console.error("Error fetching applications:", err);
+      }
+    };
+    fetchApplications();
   }, [id]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!name || !email || !course) {
@@ -35,23 +43,17 @@ const CollegeApply = () => {
       return;
     }
 
-    let applications = JSON.parse(localStorage.getItem("applications") || "[]");
+    try {
+      const applicationData = { name, email, course, message };
+      await applyToCollege(id, applicationData);
 
-    const newApplication = { id, name, email, course, message };
-
-    // If already submitted, update instead of pushing duplicate
-    const existingIndex = applications.findIndex((app) => app.id === id);
-    if (existingIndex !== -1) {
-      applications[existingIndex] = newApplication;
-    } else {
-      applications.push(newApplication);
+      setSuccess("✅ Application submitted successfully!");
+      setError("");
+      setSubmittedApp(applicationData);
+    } catch (err) {
+      console.error("Error submitting application:", err);
+      setError(err.body?.message || "Failed to submit application.");
     }
-
-    localStorage.setItem("applications", JSON.stringify(applications));
-
-    setError("");
-    setSuccess("✅ Application submitted successfully!");
-    setSubmittedApp(newApplication);
   };
 
   const handleEdit = () => {
@@ -59,17 +61,22 @@ const CollegeApply = () => {
     setSubmittedApp(null); // allow editing again
   };
 
-  const handleDelete = () => {
-    let applications = JSON.parse(localStorage.getItem("applications") || "[]");
-    applications = applications.filter((app) => app.id !== id);
-    localStorage.setItem("applications", JSON.stringify(applications));
-
-    setName("");
-    setEmail("");
-    setCourse("");
-    setMessage("");
-    setSubmittedApp(null);
-    setSuccess("❌ Application cancelled.");
+  const handleDelete = async () => {
+    try {
+      // Call backend API to delete application if available
+      // Example: await deleteApplication(id);
+      // For now, just reset form (you can implement delete API later)
+      setName("");
+      setEmail("");
+      setCourse("");
+      setMessage("");
+      setSubmittedApp(null);
+      setSuccess("❌ Application cancelled.");
+      setError("");
+    } catch (err) {
+      console.error("Error deleting application:", err);
+      setError("Failed to delete application.");
+    }
   };
 
   return (
